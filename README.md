@@ -1,124 +1,109 @@
 # Serverless Printing Order System
 
-**Nama:** Putri Tajudin  
-**NIM:** 24/535824/TK/59469  
-**Mata kuliah:** Cloud Computing (individual project)  
-**Track:** Track C (Serverless)  
-**Tahap:** Week 12 (Design & AWS Setup)
+- **Nama:** Putri Tajudin
+- **NIM:** 24/535824/TK/59469
+- **Mata kuliah:** Cloud Computing (individual project)
+- **Tahap:** Week 14 (Final Submission)
+- **Track:** Track C — Serverless Architecture
+- **Use case:** Simple Orders
 
-## Deskripsi
+## Gambaran proyek
 
-Serverless Printing Order System adalah aplikasi web untuk memesan jasa percetakan. Pengguna mengunggah dokumen PDF, memilih spesifikasi cetak, memperoleh estimasi biaya yang dihitung otomatis dari jumlah halaman, dan memantau status pesanan.
+Serverless Printing Order System adalah REST API untuk mengelola pesanan cetak. Pengguna membuat pesanan, mengunggah PDF, memperoleh estimasi biaya berdasarkan jumlah halaman dan spesifikasi cetak, lalu memperbarui status pesanan. Postman digunakan sebagai client untuk pengujian dan demonstrasi.
 
-Pada Week 12, repository ini berisi rancangan arsitektur, starter code, kode feasibility test, dan deployment plan. Aplikasi lengkap belum diimplementasikan.
+## Arsitektur akhir
 
-## Tujuan dan use case
+![Arsitektur as-built Week 14](docs/architecture-week14.svg)
 
-- **Use case:** Simple Orders, dengan entitas utama `PrintOrder`.
-- **Tujuan:** membangun sistem pemesanan cetak berbasis layanan serverless. AWS Lambda menjalankan logika aplikasi, dan Amazon S3 menyimpan dokumen serta data pesanan.
-- **Di luar scope versi awal:** payment gateway, integrasi printer fisik, OCR, dan sistem multi-role.
+Postman mengirim request HTTPS dengan header `x-api-key` ke Function URL. OrderAPI menyimpan metadata di `orders/{orderId}.json` dan menerbitkan presigned POST atau GET untuk transfer PDF langsung dengan S3. Upload ke `uploads/{orderId}.pdf` memicu PDFProcessor secara asinkron. Processor membaca PDF dan menyimpan hasil validasi serta estimasi biaya pada JSON pesanan.
 
-## Arsitektur
-
-Diagram berikut adalah rancangan arsitektur target yang akan diimplementasikan, bukan kondisi aplikasi saat ini.
-
-![Architecture diagram](docs/architecture-diagram.png)
-
-1. Frontend memanggil `OrderAPI` melalui Lambda Function URL (HTTPS).
-2. `OrderAPI` mengelola data pesanan di S3 (`orders/{orderId}.json`) dan memberikan presigned URL kepada frontend.
-3. Frontend mengunggah dan mengunduh PDF langsung ke dan dari S3 (`uploads/{orderId}.pdf`) dengan presigned URL.
-4. Upload PDF ke `uploads/` memicu `PDFProcessor` melalui S3 Event Notification.
-5. `PDFProcessor` memvalidasi PDF, menghitung jumlah halaman dan estimasi biaya, lalu menyimpan hasilnya ke S3.
-6. Kedua Lambda memakai IAM `LabRole` dan mencatat log ke CloudWatch.
-
-Komponen yang sudah diuji pada Week 12 tercantum di [Hasil pengujian Week 12](#hasil-pengujian-week-12).
-
-## AWS services dan technology stack
-
-| Komponen | Teknologi |
+| Layanan atau komponen AWS | Fungsi |
 |---|---|
-| Compute | AWS Lambda: `OrderAPI` dan `PDFProcessor` (Python 3.11, x86_64) |
-| HTTPS endpoint | Lambda Function URL |
-| Storage | Amazon S3 (satu private bucket), S3 Event Notification, S3 CORS |
-| Access | AWS IAM (existing `LabRole`) |
-| Monitoring | Amazon CloudWatch Logs |
-| Library | Boto3, pypdf 7.1.1 |
-| Frontend (planned) | HTML, CSS, vanilla JavaScript |
-| Environment | AWS Academy Cloud Foundations Sandbox, `us-east-1` |
+| AWS Lambda — OrderAPI | Routing, validasi API key, CRUD, transisi status, dan penerbitan presigned request |
+| AWS Lambda — PDFProcessor | Validasi PDF, penghitungan halaman dan biaya, serta penyimpanan hasil |
+| Lambda Function URL | Endpoint HTTPS untuk OrderAPI |
+| Amazon S3 | Penyimpanan privat untuk JSON pesanan dan dokumen PDF |
+| S3 Event Notification | Memicu PDFProcessor setelah PDF dibuat di prefix `uploads/` |
+| IAM LabRole | Execution role bawaan Sandbox untuk kedua Lambda |
+| Amazon CloudWatch Logs | Log eksekusi dan diagnosis kedua Lambda |
 
-## Fitur
+## Fitur dan endpoint
 
-### Sudah dikerjakan (Week 12)
+API menyediakan CRUD pesanan, unggah dan unduh PDF, pemrosesan dokumen, estimasi biaya, perubahan status, dan pembatalan. Setiap request ke Function URL membutuhkan `x-api-key`.
 
-- Starter `OrderAPI` yang mengembalikan respons JSON `"Printing Order API is running"`.
-- Feasibility test `PDFProcessor` dengan pypdf:
-  - membaca PDF dari S3;
-  - memeriksa batas ukuran 10 MB dan PDF terenkripsi;
-  - menghitung jumlah halaman (maksimal 200);
-  - menghitung estimasi biaya dengan konfigurasi dummy (A4, BW, 1 salinan, Rp500 per halaman).
-- Pengujian koneksi Lambda–S3.
-- Konfigurasi S3 CORS, Function URL CORS, dan S3 Event Notification.
+| Method | Path | Respons sukses |
+|---|---|---|
+| GET | `/` | `200` dengan status layanan |
+| POST | `/orders` | `201` dengan pesanan, form upload S3, dan header `Location` |
+| GET | `/orders` | `200` dengan array pesanan |
+| GET | `/orders/{id}` | `200` dengan detail pesanan |
+| PATCH | `/orders/{id}` | `200` dengan pesanan setelah diedit |
+| DELETE | `/orders/{id}` | `204` setelah penghapusan JSON dan PDF jika tersedia |
+| PATCH | `/orders/{id}/status` | `200` dengan status pesanan terbaru |
+| GET | `/orders/{id}/download` | `200` dengan presigned GET dan header `If-Match` |
 
-### Direncanakan
+Contoh body `POST /orders` dengan `Content-Type: application/json`
 
-- CRUD pesanan: membuat, melihat riwayat dan detail, mengubah spesifikasi, serta menghapus atau membatalkan pesanan.
-- Upload dan download PDF melalui S3 presigned POST/GET.
-- Spesifikasi cetak: ukuran A4/F4, hitam putih/warna, dan jumlah salinan.
-- Estimasi biaya di backend: jumlah halaman × jumlah salinan × tarif per halaman.
-- Pembaruan `orders/{orderId}.json` setelah PDF diproses (`Processed` atau `Rejected`).
-- Pemantauan dan pembaruan status pesanan: Pending, Processing, Ready, Completed, Cancelled.
-- Dashboard ringkasan pesanan.
-- Frontend web.
+```json
+{
+  "customerName": "Pelanggan Uji",
+  "fileName": "contoh.pdf",
+  "paperSize": "A4",
+  "printType": "BW",
+  "copies": 1
+}
+```
 
-Rencana endpoint `OrderAPI`: `POST /orders`, `GET /orders`, `GET /orders/{id}`, `PATCH /orders/{id}`, `DELETE /orders/{id}`, `PATCH /orders/{id}/status`, `GET /orders/{id}/download`, dan `GET /dashboard`.
+`fileSize` dan `contentType` adalah metadata opsional saat membuat pesanan. Jika dikirim, `fileSize` harus dalam rentang 1–10.485.760 byte dan `contentType` harus `application/pdf`. Skenario Postman lengkap tersedia di [panduan demonstrasi](docs/deployment-plan.md#demonstrasi-postman).
+
+## Aturan bisnis dan tarif
+
+- Satu key PDF digunakan per pesanan. PDF harus dapat dibaca, tidak terenkripsi, berukuran 1 byte–10 MiB, dan memiliki 1–200 halaman. Status dokumen bergerak dari `WaitingUpload` ke `Processing`, kemudian `Processed` atau `Rejected`.
+- Transisi pesanan adalah `Pending → Processing → Ready → Completed`. Masuk ke `Processing` memerlukan PDF yang berhasil diproses dan masih tersedia. Dari `Pending`, pesanan dapat dibatalkan ke `Cancelled` dengan data tetap tersimpan. `Completed` dan `Cancelled` adalah status akhir.
+- Edit dan hapus hanya berlaku untuk pesanan `Pending`. Setelah PDF mulai diproses, metadata file tidak dapat diedit. Perubahan spesifikasi setelah PDF berhasil diproses menghitung ulang biaya. Jumlah salinan harus bilangan bulat positif.
+- Total biaya = jumlah halaman × jumlah salinan × tarif per halaman.
+
+| Ukuran | Hitam putih (`BW`) | Warna (`Color`) |
+|---|---:|---:|
+| A4 | Rp500 | Rp1.500 |
+| F4 | Rp600 | Rp1.800 |
 
 ## Struktur repository
 
-```text
-.
-├── backend/
-│   ├── order_api/
-│   │   └── lambda_function.py      Starter OrderAPI
-│   └── pdf_processor/
-│       ├── lambda_function.py      Feasibility test validasi PDF, halaman, dan biaya
-│       └── requirements.txt        Dependency PDFProcessor (pypdf)
-├── docs/
-│   ├── architecture-diagram.png    Diagram arsitektur
-│   └── deployment-plan.md          Konfigurasi AWS dan langkah deployment
-├── infrastructure/
-│   └── cors.json                   Konfigurasi CORS bucket S3
-├── tests/
-│   ├── hello_world.py              Hello World test Lambda
-│   └── test_s3_connection.py       Pengujian koneksi Lambda–S3
-├── .gitignore
-└── README.md
+| Path | Isi |
+|---|---|
+| [backend/order_api/](backend/order_api/) | Handler OrderAPI dan daftar dependensi |
+| [backend/pdf_processor/](backend/pdf_processor/) | Handler PDFProcessor dan daftar dependensi |
+| [backend/order_rules.py](backend/order_rules.py) | Batas PDF, tarif, dan formula biaya bersama |
+| [tests/test_order_api.py](tests/test_order_api.py) | Pengujian lokal dengan S3 dalam memori dan PDF sintetis |
+| [docs/deployment-plan.md](docs/deployment-plan.md) | Packaging, deployment manual, Postman, dan cleanup |
+| [docs/architecture-week14.svg](docs/architecture-week14.svg) | Diagram as-built |
+| [docs/week12-archive.md](docs/week12-archive.md) | Rancangan dan pengujian awal, termasuk rujukan ke artefak Week 12 |
+
+## Dependensi, deployment, dan pengujian
+
+Gunakan Python 3.11. Kedua Lambda memakai `boto3==1.44.11` dan `botocore==1.44.11`. PDFProcessor juga memakai `pypdf==7.1.1`. Build ulang ZIP dari source menggunakan [panduan packaging dan AWS Console](docs/deployment-plan.md#paket-lambda). Sesi AWS Academy Sandbox dan Postman diperlukan untuk demonstrasi deployment.
+
+Jalankan dari root repository di environment Python lokal.
+
+```powershell
+python -m pip install -r backend/pdf_processor/requirements.txt
+python -B -m unittest discover -s tests -p test_order_api.py -v
 ```
 
-## Hasil pengujian Week 12
-
-Pengujian dilakukan di AWS Academy Cloud Foundations Sandbox dengan data dummy. Evidence dikumpulkan terpisah dari repository.
-
-| Komponen | Hasil |
-|---|---|
-| S3 bucket dan prefix `uploads/`, `orders/` | Berhasil dibuat; upload dan akses PDF berhasil |
-| `OrderAPI` | Invocation Hello World berhasil |
-| Koneksi Lambda–S3 | Berhasil: HTTP 200, PDF terbaca, JSON berhasil ditulis dan dibaca kembali |
-| Lambda Function URL | Berhasil diakses dari browser dengan respons starter `OrderAPI` |
-| `PDFProcessor` dan S3 Event Trigger | Berhasil: upload PDF ke `uploads/` memicu `PDFProcessor`, terlihat di CloudWatch Logs |
-| Deployment dependency pypdf | Berhasil |
-| Penghitungan halaman | Berhasil: dokumen uji terdeteksi 8 halaman |
-| Estimasi biaya | Perhitungan 8 halaman × Rp500 menghasilkan Rp4.000; output akhir belum terverifikasi sepenuhnya |
-| S3 CORS dan Function URL CORS | Dikonfigurasi; belum diuji dengan frontend |
-
-Fitur pada bagian [Direncanakan](#direncanakan), termasuk presigned POST/GET dan frontend, belum diuji.
-
-## Deployment
-
-Resource AWS Sandbox terhapus ketika sesi berakhir, sehingga deployment diulang secara manual melalui AWS Console. Konfigurasi dan langkahnya ada di [docs/deployment-plan.md](docs/deployment-plan.md).
+Suite lokal memakai pengganti S3 dan tidak mengakses AWS. Screenshot dan video pengujian AWS Sandbox disimpan terpisah dari repository.
 
 ## Keamanan
 
-- Repository tidak menyimpan AWS credentials, session token, Account ID, ARN, atau Function URL.
-- Nama bucket dibaca dari environment variable `BUCKET_NAME`.
-- Dokumen PDF tidak disimpan di repository.
-- Function URL memakai auth type `NONE` dan hanya untuk pengujian awal dengan data dummy, bukan production endpoint.
+Function URL menggunakan auth type `NONE`, dan OrderAPI memeriksa shared API key dari environment variable `API_KEY`. Bucket S3 tetap privat. Postman mengirim API key hanya ke Function URL dan menggunakan presigned request untuk transfer langsung ke S3. Simpan nilai konfigurasi dan kredensial di Sandbox atau environment privat Postman. Sensor header dan field bertanda tangan pada evidence yang akan dibagikan.
+
+## Trade-off dan keterbatasan
+
+- Lambda mengurangi pengelolaan server, dengan konsekuensi cold start dan batas waktu eksekusi. Function URL menyediakan HTTPS sederhana dengan fitur pengelolaan API yang lebih terbatas dibanding API Gateway.
+- S3 menyimpan JSON dan PDF secara persisten selama resource tersedia. Kemampuan query-nya terbatas dibanding database khusus. `GET /orders` membaca setiap JSON yang ditemukan, sehingga biaya dan latensi meningkat seiring jumlah pesanan.
+- S3 Event Notification menjalankan pemrosesan secara asinkron. Setelah upload sukses, client perlu memeriksa status pesanan secara berkala.
+- Shared API key sederhana untuk demonstrasi dan tidak menyediakan isolasi pengguna. Presigned POST berlaku 300 detik dan dapat digunakan kembali selama masih berlaku. Upload ulang setelah DELETE dapat menghasilkan PDF tanpa pesanan.
+
+## Cleanup
+
+Simpan screenshot dan video sebelum mengikuti [langkah cleanup manual](docs/deployment-plan.md#cleanup-resource).

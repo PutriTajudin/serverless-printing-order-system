@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 565" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">Serverless Printing Order System — Arsitektur Week 14</title>
+  <desc id="desc">Postman mengirim HTTPS dengan API key melalui Lambda Function URL ke OrderAPI. OrderAPI mengelola JSON di S3. Postman mentransfer PDF langsung dengan presigned POST dan GET. Event upload memicu PDFProcessor, yang membaca PDF dan menyimpan hasil ke JSON. Kedua Lambda memakai LabRole dan mencatat log ke CloudWatch.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#34455e"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="565" fill="#ffffff"/>
+  <rect x="230" y="60" width="820" height="470" rx="18" fill="#f7f9fc" stroke="#b5c3d5"/>
+  <text x="255" y="94" fill="#34455e" font-size="18" font-weight="bold">AWS Academy Sandbox · us-east-1</text>
+  <g stroke="#34455e" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M 195 186 H 270"/>
+    <path d="M 465 186 H 515"/>
+    <path d="M 705 186 H 820" marker-start="url(#arrow)"/>
+    <path d="M 115 236 V 270 H 902 V 236" marker-start="url(#arrow)" stroke-dasharray="6 5"/>
+    <path d="M 976 236 V 329 H 705"/>
+    <path d="M 705 377 H 1005 V 236"/>
+  </g>
+  <g fill="#ffffff" stroke="#8da3bb">
+    <rect x="30" y="137" width="165" height="99" rx="12"/>
+    <rect x="270" y="137" width="195" height="99" rx="12"/>
+    <rect x="515" y="137" width="190" height="99" rx="12"/>
+    <rect x="820" y="137" width="205" height="99" rx="12"/>
+    <rect x="515" y="304" width="190" height="99" rx="12"/>
+    <rect x="455" y="451" width="490" height="52" rx="12"/>
+  </g>
+  <g fill="#142b46" font-size="19" font-weight="bold" text-anchor="middle">
+    <text x="112" y="177">Postman</text>
+    <text x="367" y="177">Lambda Function URL</text>
+    <text x="610" y="177">OrderAPI</text>
+    <text x="922" y="169">Amazon S3</text>
+    <text x="610" y="345">PDFProcessor</text>
+  </g>
+  <g fill="#34455e" font-size="14" text-anchor="middle">
+    <text x="112" y="202">REST client</text>
+    <text x="233" y="171">HTTPS</text>
+    <text x="367" y="202">Auth type NONE</text>
+    <text x="610" y="202">Validasi x-api-key</text>
+    <text x="762" y="171">CRUD JSON</text>
+    <text x="922" y="194">orders/{orderId}.json</text>
+    <text x="922" y="215">uploads/{orderId}.pdf</text>
+    <text x="394" y="259">PDF langsung · Presigned POST / GET</text>
+    <text x="610" y="371">Validasi PDF dan biaya</text>
+    <text x="833" y="316">S3 Event Notification</text>
+    <text x="855" y="398">Baca PDF dan simpan hasil JSON</text>
+    <text x="700" y="482">Kedua Lambda · IAM LabRole · Amazon CloudWatch Logs</text>
+  </g>
+</svg>
