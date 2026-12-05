@@ -13,7 +13,7 @@ Serverless Printing Order System adalah REST API untuk mengelola pesanan cetak. 
 
 ## Arsitektur akhir
 
-![Arsitektur as-built Week 14](docs/architecture-week14.svg)
+![Arsitektur as-built Week 14](docs/architecture-week14.png)
 
 Postman mengirim request HTTPS dengan header `x-api-key` ke Function URL. OrderAPI menyimpan metadata di `orders/{orderId}.json` dan menerbitkan presigned POST atau GET untuk transfer PDF langsung dengan S3. Upload ke `uploads/{orderId}.pdf` memicu PDFProcessor secara asinkron. Processor membaca PDF dan menyimpan hasil validasi serta estimasi biaya pada JSON pesanan.
 
@@ -77,7 +77,7 @@ Contoh body `POST /orders` dengan `Content-Type: application/json`
 | [backend/order_rules.py](backend/order_rules.py) | Batas PDF, tarif, dan formula biaya bersama |
 | [tests/test_order_api.py](tests/test_order_api.py) | Pengujian lokal dengan S3 dalam memori dan PDF sintetis |
 | [docs/deployment-plan.md](docs/deployment-plan.md) | Packaging, deployment manual, Postman, dan cleanup |
-| [docs/architecture-week14.svg](docs/architecture-week14.svg) | Diagram as-built |
+| [docs/architecture-week14.png](docs/architecture-week14.png) | Diagram as-built |
 | [docs/week12-archive.md](docs/week12-archive.md) | Rancangan dan pengujian awal, termasuk rujukan ke artefak Week 12 |
 
 ## Dependensi, deployment, dan pengujian
