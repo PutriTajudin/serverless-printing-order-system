@@ -7,7 +7,7 @@ credentials.*
 *.pem
 *.ppk
 labsuser*
-frontend/config.js
+/frontend/
 
 # Python
 __pycache__/
@@ -23,6 +23,18 @@ package/
 
 # Dokumen PDF (termasuk PDF uji) tidak diunggah
 *.pdf
+
+# Evidence, konfigurasi pengujian lokal, dan prototipe Week 12
+/docs/evidence/
+/tests/test_events/
+/tests/presigned_post_lambda.py
+*.postman_environment.json
+*.postman_globals.json
+
+# File temporary
+*.tmp
+*.temp
+*.swp
 
 # Editor dan OS
 .vscode/
